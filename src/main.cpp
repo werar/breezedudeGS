@@ -154,8 +154,8 @@ void handle_fanet(){
           Serial.println(F("APRS not connected"));
         }
         if(wifiConnected && settings.sendWindguru){
-          if(windguru.sendWeatherData(&weatherStore[i])){
-            Serial.println(F("Windguru upload successful"));
+          if(windguru.sendWeatherDataMulti(&weatherStore[i])){
+            Serial.printf("Windguru upload successful for %s\n", weatherStore[i].devId.c_str());
           }
         }
       }

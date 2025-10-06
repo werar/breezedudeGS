@@ -2,6 +2,15 @@
  #include <Arduino.h>
  #include "config_template.h"
 
+#define MAX_WINDGURU_STATIONS 10
+
+struct WindguruStationConfig {
+  char fanetDevId[12];      // e.g., "BD9590"
+  char windguruUID[32];     // Windguru station UID
+  char windguruPassword[32]; // Windguru station password
+  bool enabled;
+};
+
 struct Settings {
   char wifi_ssid[64];
   char wifi_password[64];
@@ -17,8 +26,9 @@ struct Settings {
   bool keepAP;
   bool sendBreezedude;
   bool sendWindguru;
-  char windguruUID[32];
-  char windguruPassword[32];
+  char windguruUID[32];      // Legacy: single station mode
+  char windguruPassword[32]; // Legacy: single station mode
+  WindguruStationConfig windguruStations[MAX_WINDGURU_STATIONS];
 
   Settings() {
    strncpy(wifi_ssid, DEFAULT_STA_SSID, sizeof(wifi_ssid));
@@ -37,6 +47,14 @@ struct Settings {
    sendWindguru = false;
    strncpy(windguruUID, "", sizeof(windguruUID));
    strncpy(windguruPassword, "", sizeof(windguruPassword));
+
+   // Initialize windguru stations array
+   for (int i = 0; i < MAX_WINDGURU_STATIONS; i++) {
+     windguruStations[i].fanetDevId[0] = '\0';
+     windguruStations[i].windguruUID[0] = '\0';
+     windguruStations[i].windguruPassword[0] = '\0';
+     windguruStations[i].enabled = false;
+   }
  }
 };
 

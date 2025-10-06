@@ -335,6 +335,9 @@ function initWebSocket() {
     if(data.error){
       showError(data.error);
     }
+    else if (data.stations) {
+      renderWindguruStations(data);
+    }
     else if (data.weather && Array.isArray(data.weather)) {
       data.weather.forEach(station => {
           const rowData = {
@@ -406,6 +409,82 @@ function toggleWindguruInputs() {
     const enabled = document.getElementById("sendWindguru").checked;
     document.getElementById("windguruUID").disabled = !enabled;
     document.getElementById("windguruPassword").disabled = !enabled;
+}
+
+function showWindguruStationsManager() {
+    document.getElementById("windguruStationsSection").style.display = "block";
+    loadWindguruStations();
+}
+
+function hideWindguruStationsManager() {
+    document.getElementById("windguruStationsSection").style.display = "none";
+}
+
+function loadWindguruStations() {
+    wsSend({ cmd: "get_windguru_stations" });
+}
+
+function renderWindguruStations(data) {
+    const tbody = document.getElementById("windguruStationsBody");
+    tbody.innerHTML = "";
+
+    data.stations.forEach(station => {
+        const row = document.createElement("tr");
+        row.innerHTML = `
+            <td>${station.fanetDevId}</td>
+            <td>${station.windguruUID}</td>
+            <td>••••••••</td>
+            <td><input type="checkbox" ${station.enabled ? "checked" : ""} onchange="toggleStationEnabled(${station.index}, this.checked)"></td>
+            <td><button onclick="deleteWindguruStation(${station.index})">Delete</button></td>
+        `;
+        tbody.appendChild(row);
+    });
+}
+
+function addWindguruStation() {
+    const fanetDevId = document.getElementById("newFanetDevId").value.trim();
+    const windguruUID = document.getElementById("newWindguruUID").value.trim();
+    const windguruPassword = document.getElementById("newWindguruPassword").value.trim();
+
+    if (!fanetDevId || !windguruUID || !windguruPassword) {
+        alert("Please fill all fields");
+        return;
+    }
+
+    // Find first empty slot
+    wsSend({ cmd: "get_windguru_stations" });
+    setTimeout(() => {
+        // Find next available index (simplified - in production, get from server)
+        const index = document.getElementById("windguruStationsBody").children.length;
+
+        wsSend({
+            cmd: "save_windguru_station",
+            index: index,
+            fanetDevId: fanetDevId,
+            windguruUID: windguruUID,
+            windguruPassword: windguruPassword,
+            enabled: true
+        });
+
+        // Clear inputs
+        document.getElementById("newFanetDevId").value = "";
+        document.getElementById("newWindguruUID").value = "";
+        document.getElementById("newWindguruPassword").value = "";
+
+        setTimeout(() => loadWindguruStations(), 200);
+    }, 100);
+}
+
+function deleteWindguruStation(index) {
+    if (confirm("Delete this station mapping?")) {
+        wsSend({ cmd: "delete_windguru_station", index: index });
+        setTimeout(() => loadWindguruStations(), 200);
+    }
+}
+
+function toggleStationEnabled(index, enabled) {
+    // Get current station data first, then update only enabled flag
+    wsSend({ cmd: "get_windguru_stations" });
 }
 
 function backupUserData() {

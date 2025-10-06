@@ -64,12 +64,26 @@ float Windguru::kmhToKnots(float kmh) {
     return kmh * 0.539957;
 }
 
-String Windguru::buildUploadURL(weatherData *wData) {
+void Windguru::clearStations() {
+    _stations.clear();
+}
+
+void Windguru::addStation(String fanetDevId, String uid, String password) {
+    WindguruStationData station;
+    station.uid = uid;
+    station.password = password;
+    station.lastUpload = 0;
+    station.enabled = true;
+    _stations[fanetDevId] = station;
+    Serial.printf("Windguru: Added station mapping %s -> %s\n", fanetDevId.c_str(), uid.c_str());
+}
+
+String Windguru::buildUploadURL(weatherData *wData, String uid, String password) {
     String salt = generateSalt();
-    String hash = calculateHash(salt, _uid, _password);
+    String hash = calculateHash(salt, uid, password);
 
     String url = String(WINDGURU_API_URL);
-    url += "?uid=" + _uid;
+    url += "?uid=" + uid;
     url += "&salt=" + salt;
     url += "&hash=" + hash;
 
@@ -106,28 +120,23 @@ String Windguru::buildUploadURL(weatherData *wData) {
     return url;
 }
 
-bool Windguru::sendWeatherData(weatherData *wData) {
-    if (!_enabled) {
-        return false;
-    }
-
+bool Windguru::uploadToWindguru(weatherData *wData, String uid, String password, uint32_t &lastUpload) {
     // Check upload interval
     uint32_t now = millis();
-    if ((now - _lastUpload) < WINDGURU_UPLOAD_INTERVAL) {
-        return false; // Not time to upload yet
+    if ((now - lastUpload) < WINDGURU_UPLOAD_INTERVAL) {
+        return false; // Not time to upload yet for this station
     }
 
     // Check if data is too old (older than 2 hours = 7200 seconds)
     time_t currentTime = time(nullptr);
     if ((currentTime - wData->timestamp) > 7200) {
-        Serial.println("Windguru: Data too old (>2 hours), skipping upload");
+        Serial.printf("Windguru: Data too old (>2 hours) for %s, skipping upload\n", wData->devId.c_str());
         return false;
     }
 
-    String url = buildUploadURL(wData);
+    String url = buildUploadURL(wData, uid, password);
 
-    Serial.print("Windguru: Uploading to ");
-    Serial.println(url);
+    Serial.printf("Windguru: Uploading %s to %s\n", wData->devId.c_str(), uid.c_str());
 
     _http.begin(url);
     int httpCode = _http.GET();
@@ -139,17 +148,49 @@ bool Windguru::sendWeatherData(weatherData *wData) {
         Serial.println(payload);
 
         if (httpCode == 200) {
-            _lastUpload = now;
-            Serial.println("Windguru: Upload successful");
+            lastUpload = now;
+            Serial.printf("Windguru: Upload successful for %s\n", wData->devId.c_str());
             _http.end();
             return true;
         }
     } else {
-        Serial.printf("Windguru: HTTP request failed, error: %s\n", _http.errorToString(httpCode).c_str());
+        Serial.printf("Windguru: HTTP request failed for %s, error: %s\n", wData->devId.c_str(), _http.errorToString(httpCode).c_str());
     }
 
     _http.end();
     return false;
+}
+
+bool Windguru::sendWeatherData(weatherData *wData) {
+    if (!_enabled) {
+        return false;
+    }
+
+    // Legacy single-station mode
+    return uploadToWindguru(wData, _uid, _password, _lastUpload);
+}
+
+bool Windguru::sendWeatherDataMulti(weatherData *wData) {
+    if (!_enabled) {
+        return false;
+    }
+
+    // Check if we have a mapping for this FANET device
+    auto it = _stations.find(wData->devId);
+    if (it == _stations.end()) {
+        // No mapping found, try legacy single-station mode if configured
+        if (_uid.length() > 0 && _password.length() > 0) {
+            return uploadToWindguru(wData, _uid, _password, _lastUpload);
+        }
+        return false;
+    }
+
+    WindguruStationData &station = it->second;
+    if (!station.enabled) {
+        return false;
+    }
+
+    return uploadToWindguru(wData, station.uid, station.password, station.lastUpload);
 }
 
 void Windguru::run(bool bNetworkOk) {

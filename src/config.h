@@ -1,3 +1,3 @@
 #define DEFAULT_STA_SSID ""
 #define DEFAULT_STA_PASSWD ""
-#define DEFAULT_APRS_SERVER ""
+#define DEFAULT_APRS_SERVER "rotate.aprs.glidernet.org"

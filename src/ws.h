@@ -48,6 +48,19 @@ if(settings.sendAPRS){
 }
 if(settings.sendWindguru){
   windguru.begin(String(settings.windguruUID), String(settings.windguruPassword));
+
+  // Load multi-station mappings
+  windguru.clearStations();
+  for (int i = 0; i < MAX_WINDGURU_STATIONS; i++) {
+    if (settings.windguruStations[i].enabled &&
+        strlen(settings.windguruStations[i].fanetDevId) > 0) {
+      windguru.addStation(
+        String(settings.windguruStations[i].fanetDevId),
+        String(settings.windguruStations[i].windguruUID),
+        String(settings.windguruStations[i].windguruPassword)
+      );
+    }
+  }
 } else {
     windguru.end();
 }
@@ -215,6 +228,67 @@ void onWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
         String output;
         serializeJson(resp, output);
         client->text(output);
+    }
+
+    else if (strcmp(cmd, "get_windguru_stations") == 0) {
+        JsonDocument resp;
+        JsonArray stationsArray = resp["stations"].to<JsonArray>();
+        for (int i = 0; i < MAX_WINDGURU_STATIONS; i++) {
+            if (strlen(settings.windguruStations[i].fanetDevId) > 0) {
+                JsonObject station = stationsArray.add<JsonObject>();
+                station["fanetDevId"] = settings.windguruStations[i].fanetDevId;
+                station["windguruUID"] = settings.windguruStations[i].windguruUID;
+                station["windguruPassword"] = settings.windguruStations[i].windguruPassword;
+                station["enabled"] = settings.windguruStations[i].enabled;
+                station["index"] = i;
+            }
+        }
+        String output;
+        serializeJson(resp, output);
+        client->text(output);
+    }
+
+    else if (strcmp(cmd, "save_windguru_station") == 0) {
+        int index = doc["index"].as<int>();
+        if (index >= 0 && index < MAX_WINDGURU_STATIONS) {
+            const char* fanetDevId = doc["fanetDevId"];
+            const char* windguruUID = doc["windguruUID"];
+            const char* windguruPassword = doc["windguruPassword"];
+            bool enabled = doc["enabled"].as<bool>();
+
+            strncpy(settings.windguruStations[index].fanetDevId, fanetDevId, sizeof(settings.windguruStations[index].fanetDevId));
+            settings.windguruStations[index].fanetDevId[sizeof(settings.windguruStations[index].fanetDevId)-1] = '\0';
+
+            strncpy(settings.windguruStations[index].windguruUID, windguruUID, sizeof(settings.windguruStations[index].windguruUID));
+            settings.windguruStations[index].windguruUID[sizeof(settings.windguruStations[index].windguruUID)-1] = '\0';
+
+            strncpy(settings.windguruStations[index].windguruPassword, windguruPassword, sizeof(settings.windguruStations[index].windguruPassword));
+            settings.windguruStations[index].windguruPassword[sizeof(settings.windguruStations[index].windguruPassword)-1] = '\0';
+
+            settings.windguruStations[index].enabled = enabled;
+
+            save_preferences();
+            update_aprs_settings();
+            client->text("{\"msg\":\"Windguru station saved\"}");
+        } else {
+            client->text("{\"error\":\"Invalid index\"}");
+        }
+    }
+
+    else if (strcmp(cmd, "delete_windguru_station") == 0) {
+        int index = doc["index"].as<int>();
+        if (index >= 0 && index < MAX_WINDGURU_STATIONS) {
+            settings.windguruStations[index].fanetDevId[0] = '\0';
+            settings.windguruStations[index].windguruUID[0] = '\0';
+            settings.windguruStations[index].windguruPassword[0] = '\0';
+            settings.windguruStations[index].enabled = false;
+
+            save_preferences();
+            update_aprs_settings();
+            client->text("{\"msg\":\"Windguru station deleted\"}");
+        } else {
+            client->text("{\"error\":\"Invalid index\"}");
+        }
     }
 
     else if (strcmp(cmd, "get_wifi") == 0) {

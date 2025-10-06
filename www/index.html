@@ -89,7 +89,7 @@
     </label>
 
     <div id="windguruInputs" style="margin-left: 20px;">
-      <label>Windguru Station UID:</label>
+      <label>Windguru Station UID (Legacy - single station):</label>
       <input type="text" id="windguruUID" name="windguruUID" placeholder="Station UID" oninput="validateMaxLength(this, 32)">
       <small id="windguruUID_error" style="color:red; display:none;">Max. length is 32 characters<br></small>
 
@@ -97,9 +97,42 @@
       <input type="password" id="windguruPassword" name="windguruPassword" placeholder="Station Password" oninput="validateMaxLength(this, 32)">
       <small id="windguruPassword_error" style="color:red; display:none;">Max. length is 32 characters<br></small>
       <small style="color:#666;">Register at <a href="https://stations.windguru.cz/register.php?id_type=16" target="_blank">stations.windguru.cz</a></small>
+      <br><br>
+      <button onclick="showWindguruStationsManager()">Manage Multiple Stations</button>
     </div>
 
     <button id="saveSettingsBtn" onclick="saveSettings()">Save Settings</button>
+  </div>
+</div>
+
+<!-- Windguru Multi-Station Section -->
+<div class="section" id="windguruStationsSection" style="display:none;">
+  <div class="section-header" onclick="toggleSection(this)">Windguru Station Mappings</div>
+  <div class="section-content">
+    <p>Map FANET weather stations to Windguru accounts. Each station needs its own Windguru registration.</p>
+    <table id="windguruStationsTable">
+      <thead>
+        <tr>
+          <th>FANET ID</th>
+          <th>Windguru UID</th>
+          <th>Password</th>
+          <th>Enabled</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="windguruStationsBody">
+      </tbody>
+    </table>
+    <hr>
+    <h4>Add New Station Mapping</h4>
+    <label>FANET Device ID (e.g., BD9590):</label>
+    <input type="text" id="newFanetDevId" placeholder="FANET Device ID">
+    <label>Windguru UID:</label>
+    <input type="text" id="newWindguruUID" placeholder="Windguru Station UID">
+    <label>Windguru Password:</label>
+    <input type="password" id="newWindguruPassword" placeholder="Password">
+    <button onclick="addWindguruStation()">Add Station</button>
+    <button onclick="hideWindguruStationsManager()">Close</button>
   </div>
 </div>
 
