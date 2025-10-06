@@ -84,6 +84,21 @@
       <input type="checkbox" id="sendBreezedude" name="sendBreezedude"> <div class="tooltip">Send FANET data to Breezedude <span class="tooltiptext">This is required for detailed information such as battery charge</span></div>
     </label>
 
+    <label class="checkbox-label">
+      <input type="checkbox" id="sendWindguru" name="sendWindguru" onchange="toggleWindguruInputs()"> Send weather data to Windguru
+    </label>
+
+    <div id="windguruInputs" style="margin-left: 20px;">
+      <label>Windguru Station UID:</label>
+      <input type="text" id="windguruUID" name="windguruUID" placeholder="Station UID" oninput="validateMaxLength(this, 32)">
+      <small id="windguruUID_error" style="color:red; display:none;">Max. length is 32 characters<br></small>
+
+      <label>Windguru Password:</label>
+      <input type="password" id="windguruPassword" name="windguruPassword" placeholder="Station Password" oninput="validateMaxLength(this, 32)">
+      <small id="windguruPassword_error" style="color:red; display:none;">Max. length is 32 characters<br></small>
+      <small style="color:#666;">Register at <a href="https://stations.windguru.cz/register.php?id_type=16" target="_blank">stations.windguru.cz</a></small>
+    </div>
+
     <button id="saveSettingsBtn" onclick="saveSettings()">Save Settings</button>
   </div>
 </div>

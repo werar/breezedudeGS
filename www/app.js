@@ -189,8 +189,11 @@ function updateFieldsFromData(data) {
           updateWsStatus(false);
           got_settings = false;
         }
-        if(key === "sendAPRS" && data[key] == false){
+        if(key === "sendAPRS"){
           toggleAPRSInputs();
+        }
+        if(key === "sendWindguru"){
+          toggleWindguruInputs();
         }
         if(key === "deviceName"){
           updateFieldsFromData({'deviceNamedisplay': data[key]});
@@ -397,6 +400,12 @@ function toggleAPRSInputs() {
     const enabled = document.getElementById("sendAPRS").checked;
     document.getElementById("aprsServer").disabled = !enabled;
     document.getElementById("aprsPort").disabled = !enabled;
+}
+
+function toggleWindguruInputs() {
+    const enabled = document.getElementById("sendWindguru").checked;
+    document.getElementById("windguruUID").disabled = !enabled;
+    document.getElementById("windguruPassword").disabled = !enabled;
 }
 
 function backupUserData() {
