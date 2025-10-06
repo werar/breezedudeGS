@@ -412,8 +412,13 @@ function toggleWindguruInputs() {
 }
 
 function showWindguruStationsManager() {
-    document.getElementById("windguruStationsSection").style.display = "block";
-    loadWindguruStations();
+    const section = document.getElementById("windguruStationsSection");
+    if (section) {
+        section.style.display = "block";
+        loadWindguruStations();
+    } else {
+        console.error("windguruStationsSection not found");
+    }
 }
 
 function hideWindguruStationsManager() {
