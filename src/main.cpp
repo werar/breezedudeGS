@@ -27,23 +27,25 @@
 
 #define FORMAT_LITTLEFS_IF_FAILED true
 
-#define PIN_LORA_MISO 11  // 
-#define PIN_LORA_MOSI 10  // 
-#define PIN_LORA_SCK 9    // 
+#define PIN_LORA_MISO 19  // SPI MISO for Heltec V2 
+#define PIN_LORA_MOSI 27  // SPI MOSI for Heltec V2 
+#define PIN_LORA_SCK 5   // SPI SCK for Heltec V2 
 
-#define PIN_LORA_CS 8     // 
-#define PIN_LORA_RESET 12 // 
-#define PIN_LORA_DIO0 11  // 
-#define PIN_LORA_DIO1 14  // 
-#define PIN_LORA_BUSY 13  // 
+#define PIN_LORA_CS 18    // LoRa NSS/CS for Heltec V2 
+#define PIN_LORA_RESET 14 // LoRa RST for Heltec V2 
+#define PIN_LORA_DIO0 26  // Fixed conflict with MISO pin 
+#define PIN_LORA_DIO1 33  // LoRa DIO1 for Heltec V2 
+#define PIN_LORA_BUSY 32  // LoRa BUSY for Heltec V2 SX126x 
 #define LORA_SYNCWORD 0xF1 //SX1262: 0xF4 0x14 https://blog.classycode.com/lora-sync-word-compatibility-between-sx127x-and-sx126x-460324d1787a is handled by RadioLib
 
-#define PIN_LED 35
+#define PIN_LED 25        // Onboard LED for Heltec V2
 #define PIN_USERBTN 0
 
 String fw_version = "0.2";
 
+// Try both SX1262 and SX1276 for different hardware variants
 SX1262 radio_sx1262 = new Module(PIN_LORA_CS, PIN_LORA_DIO1, PIN_LORA_RESET, PIN_LORA_BUSY);
+SX1276 radio_sx1276 = new Module(PIN_LORA_CS, PIN_LORA_DIO0, PIN_LORA_RESET);
 PhysicalLayer* radio_phy = nullptr;
 
 volatile bool receivedFlag = false;
@@ -345,7 +347,7 @@ void setup() {
     pinMode(PIN_USERBTN,INPUT_PULLUP);
     pinMode(PIN_LED,OUTPUT);
     Serial.begin(115200);
-    if (!LittleFS.begin()) {
+    if (!LittleFS.begin(FORMAT_LITTLEFS_IF_FAILED)) {
         Serial.println("LittleFS Mount Failed");
         return;
     }
@@ -369,20 +371,40 @@ void setup() {
     }
 
     
+  // Initialize LoRa radio for FANET packet reception - try both SX1262 and SX1276
+  Serial.println("Initializing LoRa radio...");
+
+  // Try SX1262 first (newer Heltec boards)
   if(radio_sx1262.begin(868.2, 250, 7, 5, LORA_SYNCWORD, 10, 12) == RADIOLIB_ERR_NONE){
-      // NiceRF SX1262 issue https://github.com/jgromes/RadioLib/issues/689
+      Serial.println("LoRa SX1262 radio initialized successfully");
       radio_phy = (PhysicalLayer*)&radio_sx1262;
       radio_phy->setPacketReceivedAction(setFlag);
       int state = radio_phy->startReceive();
       if (state == RADIOLIB_ERR_NONE) {
+        Serial.println("LoRa SX1262 started receiving");
       } else {
-        Serial.print(F("failed, code "));
+        Serial.print(F("LoRa SX1262 startReceive failed, code "));
         Serial.println(state);
-        while (true) { delay(10); }
+        radio_phy = nullptr;
       }
-    }  else {
-        Serial.print(F("Radio not found"));
-    }
+  }
+  // If SX1262 failed, try SX1276 (older Heltec V2 boards)
+  else if(radio_sx1276.begin(868.2, 250, 7, 5, LORA_SYNCWORD, 10, 12) == RADIOLIB_ERR_NONE){
+      Serial.println("LoRa SX1276 radio initialized successfully");
+      radio_phy = (PhysicalLayer*)&radio_sx1276;
+      radio_phy->setPacketReceivedAction(setFlag);
+      int state = radio_phy->startReceive();
+      if (state == RADIOLIB_ERR_NONE) {
+        Serial.println("LoRa SX1276 started receiving");
+      } else {
+        Serial.print(F("LoRa SX1276 startReceive failed, code "));
+        Serial.println(state);
+        radio_phy = nullptr;
+      }
+  } else {
+      Serial.println("No LoRa radio found (tried SX1262 and SX1276) - continuing without LoRa");
+      radio_phy = nullptr;
+  }
 
   configTime(gmtOffset_sec, daylightOffset_sec, ntpServer);
   setSyncProvider(getNtpTime);
