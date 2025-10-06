@@ -16,12 +16,16 @@ struct Settings {
   char deviceName[12];
   bool keepAP;
   bool sendBreezedude;
+  bool sendWindguru;
+  char windguruUID[32];
+  char windguruPassword[32];
 
   Settings() {
    strncpy(wifi_ssid, DEFAULT_STA_SSID, sizeof(wifi_ssid));
    strncpy(wifi_password, DEFAULT_STA_PASSWD, sizeof(wifi_password));
    strncpy(ap_ssid, "BD-Groundstation", sizeof(ap_ssid));
    strncpy(ap_password, "configureme", sizeof(ap_password));
+   sendAPRS = false;
    aprsPort = 14580;
    strncpy(aprsServer, DEFAULT_APRS_SERVER, sizeof(aprsServer));
    elevation = 400;
@@ -30,6 +34,9 @@ struct Settings {
    strncpy(deviceName, "MyGS", sizeof(deviceName));
    keepAP = true;
    sendBreezedude = true;
+   sendWindguru = false;
+   strncpy(windguruUID, "", sizeof(windguruUID));
+   strncpy(windguruPassword, "", sizeof(windguruPassword));
  }
 };
 

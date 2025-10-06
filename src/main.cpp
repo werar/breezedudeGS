@@ -15,6 +15,7 @@
 #include "types.h"
 #include "ws.h"
 #include "aprs.h"
+#include "windguru.h"
 
 #define SPIFFS LittleFS
 
@@ -64,6 +65,7 @@ Preferences preferences;
 Settings settings;
 
 Aprs aprs;
+Windguru windguru;
 uint32_t fanet_rx_count =0;
 
 DNSServer dnsServer;
@@ -150,6 +152,11 @@ void handle_fanet(){
           }
         } else {
           Serial.println(F("APRS not connected"));
+        }
+        if(wifiConnected && settings.sendWindguru){
+          if(windguru.sendWeatherData(&weatherStore[i])){
+            Serial.println(F("Windguru upload successful"));
+          }
         }
       }
     }

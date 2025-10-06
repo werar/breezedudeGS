@@ -106,8 +106,9 @@ void Aprs::checkLine(String line){
     String s = "";
     int32_t pos = 0;
     //log_i("%s",line.c_str());
-    if (!line.startsWith("# aprsc")){
-      //log_i("%s:%s",getActTimeString().c_str(),line.c_str());
+    if (line.startsWith("# aprsc")){
+        Serial.print("APRS server: ");
+        Serial.println(line);
     }
     if (initOk == INIT_NONE){
         pos = getStringValue(line,"server ","\r\n",0,&s);
@@ -116,7 +117,7 @@ void Aprs::checkLine(String line){
             tRecBaecon = millis() - APRSSTATUSINTERVALL;
             _servername = s;
             initOk = INIT_CONNECTED;
-            log_i("logged in successfully");
+            Serial.println("APRS: Logged in successfully, initOk=1");
         }
     }
 }
@@ -242,7 +243,11 @@ void Aprs::sendNameData(String devId,String name,float snr){
 
 bool Aprs::sendWeatherData(weatherData *wData){
 
-    if (initOk < INIT_FULL) return false; //nothing todo
+    if (initOk < INIT_FULL){
+        Serial.print("APRS: Can't send weather, initOk=");
+        Serial.println(initOk);
+        return false; //nothing todo
+    }
     float lLat = abs(wData->lat);
     float lLon = abs(wData->lon);
     int latDeg = int(lLat);
@@ -292,12 +297,14 @@ bool Aprs::sendWeatherData(weatherData *wData){
     sprintf (buff," %0.1fdB\r\n",wData->snr);
     send += buff;
 
-    
-   
-    size_t res = client->print(send.c_str()); 
+
+
+    size_t res = client->print(send.c_str());
     client->flush();
-               
-    
+
+    if(res > 0){
+        Serial.println("APRS: Weather data sent successfully");
+    }
     log_i("%s",send.c_str());
     return res > 0;
 }
@@ -356,7 +363,11 @@ uint8_t Aprs::getFANETAircraftType(aircraft_t aircraftType){
 }
 
 void Aprs::sendTrackingData(trackingData *td){
-    if (initOk < INIT_FULL) return;
+    if (initOk < INIT_FULL){
+        Serial.print("APRS: Can't send tracking, initOk=");
+        Serial.println(initOk);
+        return;
+    }
     if ((td->aircraftType < 0) || (td->aircraftType > 15)){
         Serial.printf("wrong aircraftType %d --> set to unknown\n",(int)(td->aircraftType));
         td->aircraftType = UNKNOWN;
@@ -388,10 +399,12 @@ void Aprs::sendTrackingData(trackingData *td){
     pos += snprintf(&buff[pos],255-pos,"%+04.ffpm ",td->climb*196.85f);
     pos += snprintf(&buff[pos],255-pos,"FNT1%d ",getFANETAircraftType((aircraft_t)(td->aircraftType)));
     pos += snprintf(&buff[pos],255-pos,"%0.1fdB\r\n",td->snr);
-    client->print(buff);
+    size_t res = client->print(buff);
     client->flush();
-                    
-    
+
+    if(res > 0){
+        Serial.println("APRS: Tracking data sent successfully");
+    }
 }
 
 void Aprs::setStatusData(float pressure, float temp,float hum, float battVoltage,uint8_t battPercent){
@@ -428,8 +441,11 @@ void Aprs::sendReceiverStatus(String sTime){
     client->print(sStatus);
     client->flush();
 
-    
-    if (initOk < INIT_FULL) initOk = INIT_FULL; //now we can send, because we have sent GPS-Position
+
+    if (initOk < INIT_FULL){
+        initOk = INIT_FULL;
+        Serial.println("APRS: Now at INIT_FULL=3, can send weather/tracking data");
+    }
     log_i("%s",sStatus.c_str());
 }
 
@@ -443,10 +459,10 @@ void Aprs::sendReceiverBeacon(String sTime){
     int lonMin = (roundf((lLon - int(lLon)) * 60 * 1000));
 
     if (AirMode){
-        sprintf (buff,"%s>%s,TCPIP*,qAC,%s:/%sh%02d%02d.%02d%cI%03d%02d.%02d%c&%03d/%03d/A=%06d !W%01d%01d!\r\n"
+        sprintf (buff,"%s>%s,TCPIP*,qAC,%s:/%sh%02d%02d.%02d%c/%03d%02d.%02d%cR%03d/%03d/A=%06d !W%01d%01d!\r\n"
                     ,_user.c_str(),aprsTag,_servername.c_str(),sTime.c_str(),latDeg,latMin/1000,latMin/10 %100,(_lat < 0)?'S':'N',lonDeg,lonMin/1000,lonMin/10 %100,(_lon < 0)?'W':'E',int(_heading),int(_speed * 0.53996),int(_alt * 3.28084),int(latMin %10),int(latMin %10));
     }else{
-        sprintf (buff,"%s>%s,TCPIP*,qAC,%s:/%sh%02d%02d.%02d%cI%03d%02d.%02d%c&/A=%06d\r\n"
+        sprintf (buff,"%s>%s,TCPIP*,qAC,%s:/%sh%02d%02d.%02d%c/%03d%02d.%02d%cR/A=%06d\r\n"
                     ,_user.c_str(),aprsTag,_servername.c_str(),sTime.c_str(),latDeg,latMin/1000,latMin/10 %100,(_lat < 0)?'S':'N',lonDeg,lonMin/1000,lonMin/10 %100,(_lon < 0)?'W':'E',int(_alt * 3.28084));
     }
 
@@ -487,27 +503,38 @@ String Aprs::getTimeStringFromTimestamp(time_t timestamp) {
 }
 
 void Aprs::sendStatus(uint32_t tAct){
-    if (initOk > INIT_NONE){        
+    if (initOk > INIT_NONE){
         if (GPSOK){
             if (((tAct - tRecBaecon) >= APRSSTATUSINTERVALL) || tRecBaecon == 0){
                 tRecBaecon = tAct;
                 tStatus = tAct;
                 String sTime = getActTimeString();
+                Serial.print("APRS time: ");
                 Serial.println(sTime);
                 if (sTime.length() > 0){
+                    Serial.print("Sending receiver beacon, initOk=");
+                    Serial.println(initOk);
                     sendReceiverBeacon(sTime);
                     //sendReceiverStatus(sTime);
+                }else{
+                    Serial.println("APRS: Time not synced yet");
                 }
             }
+        }else{
+            Serial.println("APRS: GPS not set (GPSOK=0)");
         }
         //we have to send ReceiverBeacon and afterwards the status (Receiverbaecon always first)
         if (((tAct - tStatus) >= 5000) && (tStatus != 0)){
             String sTime = getActTimeString();
             if (sTime.length() > 0){
+                Serial.print("Sending receiver status, initOk=");
+                Serial.println(initOk);
                 sendReceiverStatus(sTime);
             }
             tStatus = 0;
         }
+    }else{
+        Serial.println("APRS: Not logged in yet (initOk=INIT_NONE)");
     }
 }
 

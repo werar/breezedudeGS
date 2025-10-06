@@ -6,6 +6,7 @@
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
 #include "aprs.h"
+#include "windguru.h"
 
 #define HTTPTIMEOUT 1500
 
@@ -16,6 +17,7 @@ extern bool restartAP;
 extern String fw_version;
 extern uint32_t fanet_rx_count;
 extern Aprs aprs;
+extern Windguru windguru;
 extern String breezedudeUrl;
 extern weatherData weatherStore[MAX_DEVICES];
 extern trackingData trackingStore[MAX_DEVICES];
@@ -38,11 +40,16 @@ String getFormattedUptime(uint32_t uptimeSeconds) {
 
 void update_aprs_settings(){
 if(settings.sendAPRS){
-  aprs.begin(settings.deviceName,fw_version); 
+  aprs.begin(settings.deviceName,fw_version);
   aprs.setAprsServer(settings.aprsServer, settings.aprsPort);
   aprs.setGPS(settings.latitude,settings.longitude,settings.elevation,0.0,0.0);
 } else {
     aprs.end();
+}
+if(settings.sendWindguru){
+  windguru.begin(String(settings.windguruUID), String(settings.windguruPassword));
+} else {
+    windguru.end();
 }
 }
 
@@ -202,6 +209,9 @@ void onWsEvent(AsyncWebSocket *server, AsyncWebSocketClient *client,
         resp["aprsServer"] = settings.aprsServer;
         resp["aprsPort"] = settings.aprsPort;
         resp["sendBreezedude"] = settings.sendBreezedude;
+        resp["sendWindguru"] = settings.sendWindguru;
+        resp["windguruUID"] = settings.windguruUID;
+        resp["windguruPassword"] = settings.windguruPassword;
         String output;
         serializeJson(resp, output);
         client->text(output);
@@ -285,13 +295,28 @@ else if (strcmp(cmd, "save_settings") == 0) {
     strncpy(settings.aprsServer, new_aprsServer, sizeof(settings.aprsServer));
     settings.aprsServer[sizeof(settings.aprsServer)-1] = '\0';
 
+    if (doc.containsKey("windguruUID")) {
+        const char* new_windguruUID = doc["windguruUID"];
+        strncpy(settings.windguruUID, new_windguruUID, sizeof(settings.windguruUID));
+        settings.windguruUID[sizeof(settings.windguruUID)-1] = '\0';
+    }
+
+    if (doc.containsKey("windguruPassword")) {
+        const char* new_windguruPassword = doc["windguruPassword"];
+        strncpy(settings.windguruPassword, new_windguruPassword, sizeof(settings.windguruPassword));
+        settings.windguruPassword[sizeof(settings.windguruPassword)-1] = '\0';
+    }
+
     // Assign primitive types
     settings.longitude     = doc["lon"].as<float>();
     settings.latitude      = doc["lat"].as<float>();
     settings.elevation     = doc["elevation"].as<int>();
     settings.sendAPRS      = doc["sendAPRS"].as<bool>();
     settings.aprsPort      = doc["aprsPort"].as<int>();
-    settings.sendBreezedude= doc["sendBreezedude"].as<bool>();;
+    settings.sendBreezedude= doc["sendBreezedude"].as<bool>();
+    if (doc.containsKey("sendWindguru")) {
+        settings.sendWindguru = doc["sendWindguru"].as<bool>();
+    }
 
     save_preferences();
     client->text("{\"msg\":\"Settings saved\"}");
