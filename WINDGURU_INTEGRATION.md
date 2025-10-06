@@ -31,12 +31,13 @@ The Windguru integration allows automatic upload of received FANET weather stati
 ### 2. Configure Ground Station
 
 Via the web interface:
-1. Connect to your ground station's web interface
-2. Go to Settings page
-3. Enable "Send to Windguru"
-4. Enter your Windguru UID
-5. Enter your Windguru Password
-6. Save settings
+1. Connect to your ground station's web interface (default AP: `BD-Groundstation`)
+2. Open the **Settings** section
+3. Check the box **"Send weather data to Windguru"**
+4. Enter your **Windguru Station UID**
+5. Enter your **Windguru Password**
+6. Click **Save Settings**
+7. Verify upload status in serial monitor or device logs
 
 ### 3. Configuration Settings
 
