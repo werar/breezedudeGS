@@ -5,9 +5,9 @@
   <title>Breezedude Groundstation</title>
   <link rel="stylesheet" href="style.css">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="app.js"></script>
 </head>
 <body>
-  <script src="app.js"></script>
 
   <!-- Top Bar with Title and WS Status -->
   <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -88,6 +88,8 @@
       <input type="checkbox" id="sendWindguru" name="sendWindguru" onchange="toggleWindguruInputs()"> Send weather data to Windguru
     </label>
 
+    <button type="button" id="btnManageWindguruStations" style="margin-left: 20px; margin-bottom: 10px;">Manage Multiple Stations</button>
+
     <div id="windguruInputs" style="margin-left: 20px;">
       <label>Windguru Station UID (Legacy - single station):</label>
       <input type="text" id="windguruUID" name="windguruUID" placeholder="Station UID" oninput="validateMaxLength(this, 32)">
@@ -97,8 +99,6 @@
       <input type="password" id="windguruPassword" name="windguruPassword" placeholder="Station Password" oninput="validateMaxLength(this, 32)">
       <small id="windguruPassword_error" style="color:red; display:none;">Max. length is 32 characters<br></small>
       <small style="color:#666;">Register at <a href="https://stations.windguru.cz/register.php?id_type=16" target="_blank">stations.windguru.cz</a></small>
-      <br><br>
-      <button type="button" onclick="showWindguruStationsManager()">Manage Multiple Stations</button>
     </div>
 
     <button id="saveSettingsBtn" onclick="saveSettings()">Save Settings</button>

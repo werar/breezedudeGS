@@ -27,7 +27,10 @@ async function minifyFile(filePath, relPath) {
   const code = fs.readFileSync(filePath, "utf-8");
 
   if (ext === ".js") {
-    const result = await terser.minify(code, { mangle: true, compress: true });
+    const result = await terser.minify(code, {
+      mangle: false,  // Disable name mangling to preserve function names for onclick handlers
+      compress: true
+    });
     fs.writeFileSync(outPath, result.code);
   } else if (ext === ".css") {
     const result = new CleanCSS({ level: 2 }).minify(code);

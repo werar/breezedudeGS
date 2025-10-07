@@ -223,6 +223,16 @@ window.addEventListener('load', () => {
     document.getElementById('deviceName').addEventListener('input', function() {
     validateNameField('deviceName', 'saveSettingsBtn');
 });
+
+    // Attach Windguru Stations Manager button handler
+    const btnManageStations = document.getElementById('btnManageWindguruStations');
+    console.log("Button element:", btnManageStations);
+    if (btnManageStations) {
+        console.log("Attaching click listener to Manage Stations button");
+        btnManageStations.addEventListener('click', showWindguruStationsManager);
+    } else {
+        console.error("btnManageWindguruStations not found!");
+    }
 });
 
 function loadFields(){
@@ -412,9 +422,13 @@ function toggleWindguruInputs() {
 }
 
 function showWindguruStationsManager() {
+    console.log("showWindguruStationsManager called");
     const section = document.getElementById("windguruStationsSection");
+    console.log("Section element:", section);
+    console.log("Current display:", section ? section.style.display : "null");
     if (section) {
         section.style.display = "block";
+        console.log("Set display to block");
         loadWindguruStations();
     } else {
         console.error("windguruStationsSection not found");
