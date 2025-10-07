@@ -85,21 +85,11 @@
     </label>
 
     <label class="checkbox-label">
-      <input type="checkbox" id="sendWindguru" name="sendWindguru" onchange="toggleWindguruInputs()"> Send weather data to Windguru
+      <input type="checkbox" id="sendWindguru" name="sendWindguru"> Send weather data to Windguru
     </label>
 
-    <button type="button" id="btnManageWindguruStations" style="margin-left: 20px; margin-bottom: 10px;">Manage Multiple Stations</button>
-
-    <div id="windguruInputs" style="margin-left: 20px;">
-      <label>Windguru Station UID (Legacy - single station):</label>
-      <input type="text" id="windguruUID" name="windguruUID" placeholder="Station UID" oninput="validateMaxLength(this, 32)">
-      <small id="windguruUID_error" style="color:red; display:none;">Max. length is 32 characters<br></small>
-
-      <label>Windguru Password:</label>
-      <input type="password" id="windguruPassword" name="windguruPassword" placeholder="Station Password" oninput="validateMaxLength(this, 32)">
-      <small id="windguruPassword_error" style="color:red; display:none;">Max. length is 32 characters<br></small>
-      <small style="color:#666;">Register at <a href="https://stations.windguru.cz/register.php?id_type=16" target="_blank">stations.windguru.cz</a></small>
-    </div>
+    <button type="button" id="btnManageWindguruStations" style="margin-left: 20px; margin-bottom: 10px;">Manage Windguru Stations</button>
+    <small style="color:#666; margin-left: 20px;">Register stations at <a href="https://stations.windguru.cz/register.php?id_type=16" target="_blank">stations.windguru.cz</a></small>
 
     <button id="saveSettingsBtn" onclick="saveSettings()">Save Settings</button>
   </div>
